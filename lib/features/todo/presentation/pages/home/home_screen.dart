@@ -8,6 +8,7 @@ import 'package:taskee/app/theme/app_typography.dart';
 import 'package:taskee/features/shared/cubit/tab_cubit.dart';
 
 import 'package:taskee/features/todo/presentation/pages/add/create_taskOrNote_screen.dart';
+import 'package:taskee/features/todo/presentation/pages/settings/settings_screen.dart';
 import 'package:taskee/features/note/presentation/pages/addNote/widget/note_widget.dart';
 import 'package:taskee/features/todo/presentation/pages/home/widget/task_widget.dart';
 import 'package:taskee/features/todo/presentation/pages/home/widget/user_info_widget.dart';
@@ -67,7 +68,23 @@ class HomeScreenState extends State<HomeScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const UserInfoWidget(),
+              Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
+    const Expanded(child: UserInfoWidget()),
+    IconButton(
+      icon: const Icon(Icons.settings_outlined, size: 26),
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const SettingsScreen(),
+          ),
+        );
+      },
+    ),
+  ],
+).paddingOnly(right: 12),
               _buildTabBar(_tabController).paddingAll(20),
               Expanded(
                 child: TabBarView(
