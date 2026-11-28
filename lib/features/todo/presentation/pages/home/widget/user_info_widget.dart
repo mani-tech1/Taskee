@@ -39,7 +39,7 @@ class UserInfoWidget extends StatelessWidget {
                   'Hi, Good Morning',
                   style: AppTypography.bodyMd.copyWith(color: AppColors.kgrey),
                 ),
-                Text('ANKIT', style: AppTypography.h2),
+                Text('username', style: AppTypography.h2),
               ],
             ),
             14.kW,
