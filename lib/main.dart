@@ -1,19 +1,22 @@
 import 'package:flutter/material.dart';
-
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'package:taskee/app/theme/app_theme.dart';
+import 'package:taskee/app/routing/go_router.dart';
+import 'package:taskee/di/dependency_injection.dart';
+
 import 'package:taskee/features/note/data/datasource/hive_note_local_datasource.dart';
 import 'package:taskee/features/note/presentation/bloc/note_bloc.dart';
 import 'package:taskee/features/note/presentation/bloc/note_event.dart';
+
 import 'package:taskee/features/shared/cubit/tab_cubit.dart';
+
 import 'package:taskee/features/todo/data/datasource/notification_service.dart';
-import 'package:taskee/features/todo/presentation/bloc/todo_bloc.dart';
-import 'package:taskee/app/routing/go_router.dart';
-import 'package:taskee/features/todo/presentation/bloc/todo_event.dart';
-import 'package:taskee/di/dependency_injection.dart';
 import 'package:taskee/features/todo/data/datasource/hive_todo_local_datasource.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:taskee/features/todo/presentation/bloc/todo_bloc.dart';
+import 'package:taskee/features/todo/presentation/bloc/todo_event.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +27,7 @@ Future<void> main() async {
 
   final hiveNoteLocalDatasource = HiveNoteLocalDatasource();
   await hiveNoteLocalDatasource.initialize();
+
   await NotificationService().init();
 
   configureDependencies(
@@ -31,7 +35,6 @@ Future<void> main() async {
     hiveNoteLocalDatasource: hiveNoteLocalDatasource,
   );
 
-  // ← load saved tab before app starts
   final prefs = await SharedPreferences.getInstance();
   final savedTab = prefs.getInt('selected_tab') ?? 0;
 
@@ -40,6 +43,7 @@ Future<void> main() async {
 
 class MyApp extends StatefulWidget {
   final int initialTab;
+
   const MyApp({super.key, required this.initialTab});
 
   @override
@@ -50,9 +54,27 @@ class MyAppState extends State<MyApp> {
   final TodoBloc todoBloc = getIt<TodoBloc>();
   final NoteBloc noteBloc = getIt<NoteBloc>();
 
+  ThemeMode selectedTheme = ThemeMode.dark;
+
   @override
   void initState() {
     super.initState();
+    loadTheme();
+  }
+
+  Future<void> loadTheme() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedTheme = prefs.getString('theme_mode') ?? 'Dark';
+
+    if (!mounted) return;
+
+    setState(() {
+      selectedTheme = savedTheme == 'Light'
+          ? ThemeMode.light
+          : savedTheme == 'System Default'
+              ? ThemeMode.system
+              : ThemeMode.dark;
+    });
   }
 
   @override
@@ -65,17 +87,25 @@ class MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => TabCubit(initialTab: widget.initialTab)),
-        BlocProvider(create: (_) => todoBloc..add(TodoStartedEvent())),
-        BlocProvider(create: (_) => noteBloc..add(NoteStartedEvent())),
+        BlocProvider(
+          create: (_) => TabCubit(initialTab: widget.initialTab),
+        ),
+        BlocProvider(
+          create: (_) => todoBloc..add(TodoStartedEvent()),
+        ),
+        BlocProvider(
+          create: (_) => noteBloc..add(NoteStartedEvent()),
+        ),
       ],
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-
+        onTap: () =>
+            FocusManager.instance.primaryFocus?.unfocus(),
         child: MaterialApp.router(
           title: 'Taskee',
           theme: AppTheme.dark,
+          darkTheme: AppTheme.dark,
+          themeMode: selectedTheme,
           debugShowCheckedModeBanner: false,
           routerConfig: goRouter,
         ),
