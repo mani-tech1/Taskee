@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:taskee/app/theme/app_theme.dart';
+import 'package:taskee/app/theme/theme_controller.dart';
 import 'package:taskee/app/routing/go_router.dart';
 import 'package:taskee/di/dependency_injection.dart';
 
@@ -20,6 +21,7 @@ import 'package:taskee/features/todo/presentation/bloc/todo_event.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await Hive.initFlutter();
 
   final hiveTodoLocalDataSource = HiveTodoLocalDataSource();
@@ -38,6 +40,9 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final savedTab = prefs.getInt('selected_tab') ?? 0;
 
+  // Load saved theme before starting the app
+  await ThemeController.load();
+
   runApp(MyApp(initialTab: savedTab));
 }
 
@@ -53,29 +58,6 @@ class MyApp extends StatefulWidget {
 class MyAppState extends State<MyApp> {
   final TodoBloc todoBloc = getIt<TodoBloc>();
   final NoteBloc noteBloc = getIt<NoteBloc>();
-
-  ThemeMode selectedTheme = ThemeMode.dark;
-
-  @override
-  void initState() {
-    super.initState();
-    loadTheme();
-  }
-
-  Future<void> loadTheme() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedTheme = prefs.getString('theme_mode') ?? 'Dark';
-
-    if (!mounted) return;
-
-    setState(() {
-      selectedTheme = savedTheme == 'Light'
-          ? ThemeMode.light
-          : savedTheme == 'System Default'
-              ? ThemeMode.system
-              : ThemeMode.dark;
-    });
-  }
 
   @override
   void dispose() {
@@ -101,13 +83,18 @@ class MyAppState extends State<MyApp> {
         behavior: HitTestBehavior.opaque,
         onTap: () =>
             FocusManager.instance.primaryFocus?.unfocus(),
-        child: MaterialApp.router(
-          title: 'Taskee',
-          theme: AppTheme.dark,
-          darkTheme: AppTheme.dark,
-          themeMode: selectedTheme,
-          debugShowCheckedModeBanner: false,
-          routerConfig: goRouter,
+        child: ValueListenableBuilder<ThemeMode>(
+          valueListenable: ThemeController.themeMode,
+          builder: (context, themeMode, _) {
+            return MaterialApp.router(
+              title: 'Taskee',
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: themeMode,
+              debugShowCheckedModeBanner: false,
+              routerConfig: goRouter,
+            );
+          },
         ),
       ),
     );
